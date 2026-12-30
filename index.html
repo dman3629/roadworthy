@@ -29,7 +29,7 @@ header span{color:var(--dim)}
 h1{font-weight:600;font-size:clamp(52px,15.5vw,168px);line-height:.9;letter-spacing:-.045em;margin:7vh 0 0;text-wrap:balance}
 h1.fail{color:var(--red)}
 .sub{max-width:34em;margin:26px 0 0;font-size:19px;color:#262626}
-.who{font:500 13px/1.4 var(--mono);color:var(--dim);margin:7vh 0 -5vh;word-break:break-all}
+.who{font:500 13px/1.4 var(--mono);color:var(--dim);margin:7vh 0 -5vh;overflow-wrap:anywhere}
 .who a{color:var(--ink)}
 form{display:flex;flex-wrap:wrap;gap:10px;margin:30px 0 0;max-width:680px}
 input{flex:1 1 260px;min-width:0;font:400 16px/1 var(--mono);padding:17px 16px;border:1.5px solid var(--ink);border-radius:0;background:#fff;color:var(--ink)}
@@ -71,6 +71,7 @@ h2{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;col
 .note{font:400 13px/1.6 var(--mono);color:var(--dim);margin:16px 0 0;max-width:60em}
 .offer{border-top:1.5px solid var(--ink);padding-top:26px}
 .offer p{max-width:36em;margin:0 0 22px;font-size:19px}
+.offer p.note{font-size:13px;margin:18px 0 0;max-width:60em}
 .ways{display:grid;gap:0;border-top:1px solid var(--line)}
 .way{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:20px 0;border-bottom:1px solid var(--line)}
 .way strong{font:600 clamp(28px,6vw,44px)/1 Geist,sans-serif;letter-spacing:-.03em}
@@ -103,7 +104,7 @@ footer{margin:12vh 0 40px;padding-top:18px;border-top:1px solid var(--line);font
     <input id="q" name="repo" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="github.com/you/your-app" aria-label="GitHub repo address">
     <button id="go" type="submit">Check it</button>
   </form>
-  <p class="try" id="try">Or try one: <a href="?repo=assafelovic/gpt-researcher">gpt-researcher</a><a href="?repo=dman3629/dreamshift">dreamshift (mine)</a><a href="?repo=dman3629/momentum-backtester">momentum-backtester (mine)</a></p>
+  <p class="try" id="try">Or try it on two of mine: <a href="?repo=dman3629/dreamshift">dreamshift</a> <a href="?repo=dman3629/momentum-backtester">momentum-backtester</a></p>
   <p class="status" id="status" role="status" aria-live="polite"></p>
 
   <section class="hide" id="report">

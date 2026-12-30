@@ -293,7 +293,7 @@
     // --- verdict and tree
     const count = s => F.filter(f => f.sev === s).length;
     const d = count('danger'), m = count('major'), a = count('advisory');
-    const pass = d === 0 && m < 2;
+    const pass = d === 0 && m < 3;
     const order = { danger: 0, major: 1, advisory: 2 };
     F.sort((x, y) => order[x.sev] - order[y.sev]);
 
