@@ -85,10 +85,13 @@
     const envBodies = await pool(envFiles, 3, b => raw(b.path));
     envFiles.forEach((b, i) => {
       const t = envBodies[i] || '';
-      const live = t.split('\n').some(l => { const m = l.match(/^\s*(?:export\s+)?([A-Z0-9_]*(KEY|SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE|CREDENTIAL|DATABASE_URL|DSN)[A-Z0-9_]*)\s*=\s*["']?([^"'\s#]+)/i); return m && m[3].length >= 12 && !/^(your|xxx|changeme|change_me|example|placeholder|todo|sk-\.\.\.|<|\$\{|test|dummy|secret|password)/i.test(m[3]) && !/(localhost|127\.0\.0\.1|example\.com)/.test(m[3]); }) || KEY_RES.some(re => re.test(t));
-      if (live) add('danger', b.path, 'A secrets file is public',
-        'This file holds what look like real passwords or API keys, and anyone on the internet can open it. Bots read new GitHub files for keys all day.',
+      const live = t.split('\n').some(l => { const m = l.match(/^\s*(?:export\s+)?([A-Z0-9_]*(KEY|SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE|CREDENTIAL|DATABASE_URL|DSN)[A-Z0-9_]*)\s*=\s*["']?([^"'\s#]+)/i); return m && m[3].length >= 12 && !/^(your|xxx|changeme|change_me|example|placeholder|todo|sk-\.\.\.|<|\$\{|test|dummy|secret|password)/i.test(m[3]) && !/(localhost|127\.0\.0\.1|example\.com)/.test(m[3]); });
+      if (KEY_RES.some(re => re.test(t))) add('danger', b.path, 'A secrets file with a real-looking key is public',
+        'This file holds a string in the exact format of a live API or private key, and anyone on the internet can open it. Bots read new GitHub files for keys all day.',
         'Change every key inside it today, take the file out of the repo and its history, and add it to .gitignore.');
+      else if (live) add('major', b.path, 'An environment file with filled-in keys is public',
+        'It has values set for names like KEY, SECRET or PASSWORD. Some projects commit harmless defaults here on purpose. If any of these are real, anyone can use them.',
+        'Go through each value. Change any that are real, then keep only placeholders in the repo.');
       else add('advisory', b.path, 'An environment file is checked in',
         'Nothing in it looks like a live secret today, but this is the file real keys get pasted into later, and then they are public.',
         'Rename it to .env.example and add .env to .gitignore.');
