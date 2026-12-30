@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roadworthy: will your app still run next month?</title>
+<meta name="description" content="Paste a public GitHub repo and get a plain list of what is likely to break: leaked keys, missing tests, abandoned packages, retired AI models. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://drezar.site/roadworthy/">
+<meta property="og:title" content="Roadworthy: will your app still run next month?">
+<meta property="og:description" content="Paste a public GitHub repo and get a plain list of what is likely to break. Free, runs in your browser.">
+<meta property="og:image" content="https://drezar.site/roadworthy/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://drezar.site/roadworthy/og.png">
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0a0a0a;--paper:#fff;--dim:#737373;--faint:#a1a1a1;--line:#e5e5e5;--red:#e5202b;--amber:#edb200;--green:#00a34a;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 0;font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+header a{text-decoration:none}
+header span{color:var(--dim)}
+h1{font-weight:600;font-size:clamp(52px,15.5vw,168px);line-height:.9;letter-spacing:-.045em;margin:7vh 0 0;text-wrap:balance}
+h1.fail{color:var(--red)}
+.sub{max-width:34em;margin:26px 0 0;font-size:19px;color:#262626}
+.who{font:500 13px/1.4 var(--mono);color:var(--dim);margin:7vh 0 -5vh;word-break:break-all}
+.who a{color:var(--ink)}
+form{display:flex;flex-wrap:wrap;gap:10px;margin:30px 0 0;max-width:680px}
+input{flex:1 1 260px;min-width:0;font:400 16px/1 var(--mono);padding:17px 16px;border:1.5px solid var(--ink);border-radius:0;background:#fff;color:var(--ink)}
+input:focus{outline:3px solid #0a0a0a22;outline-offset:2px}
+button,.btn{font:500 16px/1 Geist,sans-serif;padding:18px 24px;border:1.5px solid var(--ink);background:var(--ink);color:#fff;border-radius:0;cursor:pointer;text-decoration:none;display:inline-block}
+button:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:#fff;color:var(--ink)}
+.try{margin:16px 0 0;font:400 13px/1.7 var(--mono);color:var(--dim)}
+.try a{margin-right:14px;white-space:nowrap}
+.status{font:400 14px/1.5 var(--mono);color:var(--dim);margin:22px 0 0;min-height:21px}
+.status.err{color:var(--red)}
+.tally{display:flex;flex-wrap:wrap;gap:8px 22px;margin:22px 0 0;font:500 14px/1.2 var(--mono)}
+.tally span{display:inline-flex;align-items:center;gap:8px}
+.mk{width:13px;height:13px;flex:none;display:inline-block}
+.mk.danger{background:var(--red)}
+.mk.major{background:var(--amber)}
+.mk.advisory{border:2px solid var(--ink)}
+.mk.ok{background:var(--line)}
+section{margin:9vh 0 0}
+h2{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0 0 14px}
+.tree{border-top:1.5px solid var(--ink);font:400 15px/1.35 var(--mono)}
+.row{border-bottom:1px solid var(--line)}
+.row>button,.row>div.plain{all:unset;box-sizing:border-box;display:grid;grid-template-columns:13px minmax(0,1fr);gap:4px 12px;width:100%;padding:13px 2px;align-items:start}
+.row>button{cursor:pointer}
+.row>button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.row .mk{margin-top:4px}
+.path{overflow-wrap:anywhere}
+.plain .path{color:var(--faint)}
+.plain .n{color:var(--faint)}
+.finding .path{font-weight:500}
+.missing .path{text-decoration:line-through;text-decoration-thickness:1px;color:var(--dim)}
+.missing .tag{font-weight:400;color:var(--dim);text-decoration:none;display:inline-block;margin-left:8px}
+.what{grid-column:2;font:500 17px/1.3 Geist,sans-serif;display:flex;justify-content:space-between;gap:12px}
+.what i{font:400 12px/1.6 var(--mono);font-style:normal;color:var(--dim);white-space:nowrap;text-transform:uppercase;letter-spacing:.06em}
+.danger .what{color:var(--red)}
+.more{display:none;grid-column:2;font:400 16px/1.5 Geist,sans-serif;color:#262626;padding:6px 0 4px;max-width:40em}
+.more b{font-weight:500;display:block;font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:12px 0 5px}
+.open .more{display:block}
+.note{font:400 13px/1.6 var(--mono);color:var(--dim);margin:16px 0 0;max-width:60em}
+.offer{border-top:1.5px solid var(--ink);padding-top:26px}
+.offer p{max-width:36em;margin:0 0 22px;font-size:19px}
+.ways{display:grid;gap:0;border-top:1px solid var(--line)}
+.way{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:20px 0;border-bottom:1px solid var(--line)}
+.way strong{font:600 clamp(28px,6vw,44px)/1 Geist,sans-serif;letter-spacing:-.03em}
+.way em{font:500 14px/1.3 var(--mono);font-style:normal}
+.way span{color:#262626;max-width:36em}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 0}
+footer{margin:12vh 0 40px;padding-top:18px;border-top:1px solid var(--line);font:400 13px/1.7 var(--mono);color:var(--dim)}
+.hide{display:none}
+@media(min-width:760px){
+  .row>button,.row>div.plain{grid-template-columns:13px minmax(0,5fr) minmax(0,6fr)}
+  .what,.more{grid-column:3}
+  .more{grid-row:2}
+  .way{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:baseline}
+  .way em{grid-column:1}.way span{grid-column:2;grid-row:1 / span 2}
+}
+@media(prefers-reduced-motion:no-preference){h1,.tree,.tally{animation:in .35s ease-out both}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a href="https://drezar.site">Derezar Master</a><span>Roadworthy</span></header>
+
+<main>
+  <p class="who hide" id="who"></p>
+  <h1 id="h1">Will your app still run next month?</h1>
+  <div class="tally hide" id="tally"></div>
+  <p class="sub" id="sub">Paste a public GitHub repo. You get a plain list of what is likely to break and what is already leaking, on the files where the problem sits.</p>
+
+  <form id="f" autocomplete="off">
+    <input id="q" name="repo" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="github.com/you/your-app" aria-label="GitHub repo address">
+    <button id="go" type="submit">Check it</button>
+  </form>
+  <p class="try" id="try">Or try one: <a href="?repo=assafelovic/gpt-researcher">gpt-researcher</a><a href="?repo=dman3629/dreamshift">dreamshift (mine)</a><a href="?repo=dman3629/momentum-backtester">momentum-backtester (mine)</a></p>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <section class="hide" id="report">
+    <h2>The repo, with what was found</h2>
+    <div class="tree" id="tree"></div>
+    <p class="note" id="note"></p>
+  </section>
+
+  <section class="hide" id="offer">
+    <div class="offer">
+      <h2>If you would like it sorted</h2>
+      <p>I am Derezar, a final year student in London. I build and look after AI agents, at Palate Labs and on my own project Pegasus Alpha, and I would be glad to take this list off your hands.</p>
+      <div class="ways">
+        <div class="way"><strong>Fix the list</strong><em>One-off, from £250</em><span>AI agents do the work as pull requests on your repo, and I read every one before it reaches you. You approve what gets merged.</span></div>
+        <div class="way"><strong>Keep it roadworthy</strong><em>£150 a month</em><span>These checks run every week, package updates arrive as small pull requests, and when something on the list fails it gets fixed. You can stop any month.</span></div>
+      </div>
+      <div class="acts"><a class="btn" id="mail" href="mailto:derezarmaster@gmail.com">Email me this report</a><button class="btn ghost" id="copy" type="button">Copy link to this report</button></div>
+      <p class="note">Private repo? Email me and I will run the same checks with read access you can take away afterwards.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  These are fixed checks, not an AI reading your code. They run in your browser against GitHub and the npm registry, and nothing you paste is stored. A clean result means none of these checks failed, not that nothing can go wrong. Built by <a href="https://drezar.site">Derezar Master</a>.
+</footer>
+</div>
+
+<script src="check.js"></script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var R=window.Roadworthy, LABEL={danger:'Dangerous',major:'Major',advisory:'Advisory'};
+  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+
+  function findingRow(f,shownPath){
+    var row=el('div','row finding '+f.sev+(f.missing?' missing':''));
+    var b=el('button');b.type='button';b.setAttribute('aria-expanded','false');
+    b.appendChild(el('span','mk '+f.sev));
+    var p=el('span','path',shownPath);
+    if(f.missing){var t=el('span','tag','not in the repo');p.appendChild(t)}
+    b.appendChild(p);
+    var w=el('span','what');w.appendChild(el('span',null,f.title));w.appendChild(el('i',null,LABEL[f.sev]));b.appendChild(w);
+    var m=el('span','more');
+    m.appendChild(el('b',null,'Why it matters'));m.appendChild(el('span',null,f.why));
+    m.appendChild(el('b',null,'The fix'));m.appendChild(el('span',null,f.fix));
+    b.appendChild(m);
+    b.addEventListener('click',function(){var o=row.classList.toggle('open');b.setAttribute('aria-expanded',o?'true':'false')});
+    row.appendChild(b);return row;
+  }
+  function plainRow(t){
+    var row=el('div','row');var d=el('div','plain');
+    d.appendChild(el('span','mk ok'));
+    var p=el('span','path',t.name+(t.dir?'/':''));
+    if(t.dir&&t.files){p.appendChild(document.createTextNode(' '));p.appendChild(el('span','n',t.files+(t.files===1?' file':' files')))}
+    d.appendChild(p);row.appendChild(d);return row;
+  }
+
+  function render(r){
+    var c=r.counts,total=c.danger+c.major+c.advisory;
+    $('who').innerHTML='';var a=el('a',null,r.full);a.href=r.url;a.rel='noopener';$('who').appendChild(a);
+    $('who').appendChild(document.createTextNode('  ·  '+r.files.toLocaleString('en-GB')+' files'+(r.stack.length?'  ·  '+r.stack.slice(0,4).join(', '):'')));
+    $('who').classList.remove('hide');
+    var h=$('h1');h.textContent=r.pass?(c.major?'Roadworthy, just.':'Roadworthy.'):'Not roadworthy.';h.className=r.pass?'':'fail';
+    var t=$('tally');t.innerHTML='';
+    [['danger','dangerous'],['major','major'],['advisory',c.advisory===1?'advisory':'advisories']].forEach(function(k){
+      var s=el('span');s.appendChild(el('span','mk '+k[0]));s.appendChild(document.createTextNode(c[k[0]]+' '+k[1]));t.appendChild(s)});
+    t.classList.remove('hide');
+    $('sub').textContent=total?(r.pass?'Nothing here should stop it running, but these are worth fixing before they grow. Tap a line to see why it matters and what the fix is.':'Tap a line to see why it matters and what the fix is. The red and amber ones first.'):'None of the checks failed. That is rarer than you would think.';
+
+    var tree=$('tree');tree.innerHTML='';
+    r.findings.filter(function(f){return !f.path}).forEach(function(f){tree.appendChild(findingRow(f,'the whole repo'))});
+    var byTop={},missing=[];
+    r.findings.filter(function(f){return f.path}).forEach(function(f){
+      if(f.missing){missing.push(f);return}
+      var top=f.path.split('/')[0];(byTop[top]=byTop[top]||[]).push(f)});
+    var names={};r.topRows.forEach(function(x){names[x.name]=1});
+    var rows=r.topRows.slice();
+    var shown=0,MAXPLAIN=14,hidden=0;
+    rows.forEach(function(x){
+      var fs=byTop[x.name];
+      if(fs){fs.forEach(function(f){tree.appendChild(findingRow(f,f.path))})}
+      else if(shown<MAXPLAIN){tree.appendChild(plainRow(x));shown++}
+      else hidden++;
+    });
+    if(hidden){var more=el('div','row');var d=el('div','plain');d.appendChild(el('span','mk ok'));d.appendChild(el('span','path','and '+hidden+' more at the top level, nothing found on them'));more.appendChild(d);tree.appendChild(more)}
+    missing.forEach(function(f){tree.appendChild(findingRow(f,f.path))});
+
+    $('note').textContent='Checked '+r.files.toLocaleString('en-GB')+' file names, '+r.checked.deps+' packages against the npm registry and '+r.checked.codeFiles+' code files for model names and keys, on the '+r.branch+' branch.'+(r.truncated?' The repo is too big for GitHub to list in full, so some folders were not seen.':'');
+    $('report').classList.remove('hide');$('offer').classList.remove('hide');$('try').classList.add('hide');
+
+    var lines=r.findings.map(function(f){return '- ['+LABEL[f.sev]+'] '+(f.path||'whole repo')+': '+f.title});
+    var body='Hello Derezar,\n\nI ran Roadworthy on '+r.url+' and would like to talk about getting it sorted.\n\n'+(r.pass?'Roadworthy':'Not roadworthy')+' ('+c.danger+' dangerous, '+c.major+' major, '+c.advisory+' advisory)\n'+lines.join('\n')+'\n\nReport: '+location.origin+location.pathname+'?repo='+r.full+'\n\nI am interested in: (fix the list / the monthly plan)\n\nThank you';
+    $('mail').href='mailto:derezarmaster@gmail.com?subject='+encodeURIComponent('Roadworthy: '+r.full)+'&body='+encodeURIComponent(body);
+    document.title=(r.pass?'Roadworthy':'Not roadworthy')+': '+r.full;
+  }
+
+  var busy=false;
+  function run(input,push){
+    var p=R.parseRepo(input),st=$('status');
+    if(!p){st.className='status err';st.textContent='That does not look like a GitHub repo. It should look like github.com/owner/name.';return}
+    if(busy)return;busy=true;$('go').disabled=true;st.className='status';
+    $('q').value=p.owner+'/'+p.repo;
+    R.inspect(p.owner,p.repo,function(s){st.textContent=s+'…'}).then(function(r){
+      st.textContent='';render(r);
+      if(push&&history.pushState)history.pushState(null,'','?repo='+r.full);
+      $('who').scrollIntoView({block:'start'});
+    }).catch(function(e){
+      st.className='status err';
+      st.textContent=e.status===404?'GitHub says there is no public repo at that address. If it is private, email me at derezarmaster@gmail.com and I will run it with read access.':
+        (e.status===403||e.status===429)?'GitHub lets each visitor look at about 20 repos an hour without signing in, and this connection has used them up. Please try again in a little while.':
+        'Something went wrong reading that repo ('+(e.message||'unknown')+'). Please try again.';
+    }).then(function(){busy=false;$('go').disabled=false});
+  }
+  $('f').addEventListener('submit',function(e){e.preventDefault();run($('q').value,true)});
+  $('copy').addEventListener('click',function(){
+    var b=this;var u=location.href;
+    (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){b.textContent='Link copied'},function(){b.textContent=u});
+  });
+  var pre=new URLSearchParams(location.search).get('repo');
+  if(pre)run(pre,false);
+})();
+</script>
+</body>
+</html>
