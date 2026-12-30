@@ -81,13 +81,21 @@
     const raw = p => text(RAW + '/' + owner + '/' + repo + '/' + encodeURIComponent(br).replace(/%2F/g, '/') + '/' + p.split('/').map(encodeURIComponent).join('/'));
 
     // --- secrets sitting in the open
+    const envFiles = blobs.filter(b => /^\.env(\.(local|prod|production|dev|development|staging|live))?(\.local)?$/.test(base(b.path)) && !SKIP.test(b.path) && !SAMPLE.test(b.path)).slice(0, 3);
+    const envBodies = await pool(envFiles, 3, b => raw(b.path));
+    envFiles.forEach((b, i) => {
+      const t = envBodies[i] || '';
+      const live = t.split('\n').some(l => { const m = l.match(/^\s*(?:export\s+)?([A-Z0-9_]*(KEY|SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE|CREDENTIAL|DATABASE_URL|DSN)[A-Z0-9_]*)\s*=\s*["']?([^"'\s#]+)/i); return m && m[3].length >= 12 && !/^(your|xxx|changeme|change_me|example|placeholder|todo|sk-\.\.\.|<|\$\{|test|dummy|secret|password)/i.test(m[3]) && !/(localhost|127\.0\.0\.1|example\.com)/.test(m[3]); }) || KEY_RES.some(re => re.test(t));
+      if (live) add('danger', b.path, 'A secrets file is public',
+        'This file holds what look like real passwords or API keys, and anyone on the internet can open it. Bots read new GitHub files for keys all day.',
+        'Change every key inside it today, take the file out of the repo and its history, and add it to .gitignore.');
+      else add('advisory', b.path, 'An environment file is checked in',
+        'Nothing in it looks like a live secret today, but this is the file real keys get pasted into later, and then they are public.',
+        'Rename it to .env.example and add .env to .gitignore.');
+    });
     for (const b of blobs) {
       const n = base(b.path);
-      if (/^\.env(\.[\w.-]+)?$/.test(n) && !/(example|sample|template|dist|defaults?|test|ci|schema)$/i.test(n) && !SKIP.test(b.path)) {
-        add('danger', b.path, 'A secrets file is public',
-          'Files with this name normally hold passwords and API keys, and anyone on the internet can open this one. Bots read new GitHub files for keys all day.',
-          'Change every key inside it today, take the file out of the repo and its history, and add it to .gitignore.');
-      } else if ((/\.(pem|p12|pfx|keystore|jks)$/i.test(n) || /^id_(rsa|dsa|ed25519|ecdsa)$/.test(n) || /service[-_]?account.*\.json$/i.test(n)) && !SAMPLE.test(b.path) && !SKIP.test(b.path)) {
+      if ((/\.(pem|p12|pfx|keystore|jks)$/i.test(n) || /^id_(rsa|dsa|ed25519|ecdsa)$/.test(n) || /service[-_]?account.*\.json$/i.test(n)) && !SAMPLE.test(b.path) && !SKIP.test(b.path)) {
         add('danger', b.path, 'A private key file is public',
           'This kind of file lets whoever holds it sign in as you or your server.',
           'Make a new key, switch the old one off, and remove this file from the repo and its history.');
@@ -146,7 +154,7 @@
     }
 
     // --- instruction files for AI agents
-    const agentFiles = own.filter(x => AGENT_FILES.some(re => re.test(x.path)) || /(^|\/)(CLAUDE|AGENTS)\.md$/.test(x.path));
+    const agentFiles = own.filter(x => AGENT_FILES.some(re => re.test(x.path)) && !/^\.cursor\/rules\//i.test(x.path));
     for (const a of agentFiles) {
       const tokens = Math.round(a.size / 4 / 100) * 100;
       if (a.size > 40 * 1024) {
@@ -159,7 +167,8 @@
           'Trim it to the rules that still matter.');
       }
     }
-    const kinds = new Set(agentFiles.map(a => base(a.path).toLowerCase().replace(/\.mdc?$/, '')).map(k => (/^\.cursor/.test(k) || agentFiles.some(a => /^\.cursor\//.test(a.path) && base(a.path).toLowerCase().startsWith(k)) ? 'cursor' : k)));
+    const kinds = new Set(agentFiles.map(a => base(a.path).toLowerCase().replace(/\.md$/, '')));
+    if (own.some(x => /^\.cursor\/rules\//i.test(x.path))) kinds.add('.cursorrules');
     if (kinds.size >= 3) {
       add('advisory', agentFiles[0].path, plural(kinds.size, 'different instruction file') + ' for AI tools',
         'Each AI tool reads its own file, and they drift apart. Two agents on the same repo end up following different rules.',
